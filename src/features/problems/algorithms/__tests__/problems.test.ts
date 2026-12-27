@@ -5,7 +5,10 @@ import { catalog, catalogById } from '../../catalog';
 import { problems } from '../index';
 import type { Input } from '../model';
 
-it('keeps stable, unique problem links', () => {
+it('keeps 150 unique walkthroughs for free LeetCode problems', () => {
+  expect(problems).toHaveLength(150);
+  expect(problems.every(p => catalogById.get(p.id)?.premium === false)).toBe(true);
+  expect(problems.every(p => p.examples.length >= 2)).toBe(true);
   expect(new Set(problems.map(p => p.id)).size).toBe(problems.length);
 });
 
