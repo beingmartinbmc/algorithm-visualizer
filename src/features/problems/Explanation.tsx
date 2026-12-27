@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, Check, ChevronDown, Clock3, CodeXml, Copy, Database, FileText, Lightbulb, Play } from 'lucide-react';
+import { catalogById, practiceUrl } from './catalog';
 import type { Input, Problem } from './algorithms/model';
 
 const tabs = [
@@ -41,7 +42,7 @@ function Code({ code, line }: { code: string; line: number }) {
 
 export default function Explanation({ problem: p, line, run }: { problem: Problem; line: number; run: (input: Input) => void }) {
   const [tab, setTab] = useState('Description');
-  const slug = p.title.toLowerCase().replaceAll(' ', '-');
+  const slug = catalogById.get(p.id)?.slug;
   return (
     <section className="reading panel" aria-label="Problem details">
       <div className="tabs">
@@ -71,9 +72,9 @@ export default function Explanation({ problem: p, line, run }: { problem: Proble
           ))}
           <h2>Input limits</h2><p>{p.constraints}</p>
           <details><summary><Lightbulb size={16} /> Hint <ChevronDown size={15} /></summary><p>{p.hint}</p></details>
-          <a className="mt-4 inline-flex items-center gap-1 text-sm text-indigo-300 hover:underline" href={`https://leetcode.com/problems/${slug}/`} rel="noreferrer" target="_blank">
+          {slug && <a className="mt-4 inline-flex items-center gap-1 text-sm text-indigo-300 hover:underline" href={practiceUrl(slug)} rel="noreferrer" target="_blank">
             Practice on LeetCode <ArrowUpRight size={16} />
-          </a>
+          </a>}
         </>}
         {tab === 'Approach' && <>
           <h2>How it works</h2>

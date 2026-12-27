@@ -8,7 +8,7 @@ Study interview problems, algorithms, data structures, and Git through interacti
 
 ## Study a problem
 
-The home page opens **Container With Most Water**. Open **Problems** to browse 30 walkthroughs, or use **Problem list** inside a lesson to search by number, name, topic, difficulty, or progress. Every walkthrough has a direct link at `/problems/<number>` under the app base path.
+The home page opens **Container With Most Water**. Open **Problems** to search 4,151 LeetCode listings and 70 interactive walkthroughs by number, title, or topic. Filter by difficulty, walkthrough availability, and progress. **Problem list** inside a lesson opens with interactive walkthroughs selected. Every walkthrough has a direct link at `/problems/<number>` under the app base path. Other listings open on LeetCode. The catalog is an offline metadata snapshot from [leetcode-question-data](https://github.com/Zanger67/leetcode-question-data), with Premium listings labeled. Newly published problems appear when the snapshot is refreshed.
 
 1. Read the description, run either example, or use **Edit input** to try a small case of your own. Each lesson lists its visualization limits.
 2. Step through the state changes and switch to **Code** to see the corresponding JavaScript line. Use Space to play or pause, the arrow keys to step, R to restart, and F to expand the diagram.

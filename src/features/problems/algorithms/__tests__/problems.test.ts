@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { catalog, catalogById } from '../../catalog';
 import { problems } from '../index';
 import type { Input } from '../model';
 
@@ -70,4 +71,13 @@ it('rejects malformed or oversized input before generating large traces', () => 
   expect(() => trace(215, { nums: [1], k: 2 })).toThrow();
   expect(() => trace(200, { grid: [[1,0],[1]] })).toThrow();
   expect(() => trace(207, { n: 2, prerequisites: [[2,1]] })).toThrow();
+});
+
+it('links each walkthrough to exactly one valid catalog listing', () => {
+  expect(catalog.length).toBe(4151);
+  expect(catalogById.size).toBe(catalog.length);
+  expect(new Set(catalog.map(p => p.slug)).size).toBe(catalog.length);
+  expect(catalog.some(p => p.premium)).toBe(true);
+  expect(catalog.every(p => /^[a-z0-9-]+$/.test(p.slug))).toBe(true);
+  for (const p of problems) expect(catalogById.get(p.id)).toBeDefined();
 });
