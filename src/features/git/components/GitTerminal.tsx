@@ -12,15 +12,16 @@ interface Props {
 function GitTerminalInner({ history, commandHistory, onExecute, disabled, promptBranch = 'main' }: Props) {
   const [input, setInput] = useState('');
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const pane = historyRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
   }, [history]);
 
   useEffect(() => {
-    if (!disabled) inputRef.current?.focus();
+    if (!disabled && window.matchMedia('(min-width: 1280px)').matches) inputRef.current?.focus({ preventScroll: true });
   }, [disabled]);
 
   const handleSubmit = useCallback(
@@ -85,17 +86,16 @@ function GitTerminalInner({ history, commandHistory, onExecute, disabled, prompt
         <span className="ml-auto rounded bg-slate-950/80 px-2 py-0.5 text-[9px] text-slate-500 ring-1 ring-slate-800">~/visual-repo</span>
       </div>
 
-      <div className="min-h-[240px] flex-1 space-y-0.5 overflow-y-auto bg-[linear-gradient(rgba(148,163,184,0.03)_1px,transparent_1px)] bg-[length:100%_22px] p-3">
+      <div ref={historyRef} className="min-h-[200px] max-h-80 flex-1 space-y-0.5 overflow-y-auto bg-[linear-gradient(rgba(148,163,184,0.03)_1px,transparent_1px)] bg-[length:100%_22px] p-3">
         {history.map((line, i) => (
           <div key={i} className={`whitespace-pre-wrap leading-relaxed ${lineColor(line.type)}`}>
             {line.text}
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
 
       <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-slate-800/60 bg-slate-900/70 px-3 py-2">
-        <span className="select-none text-sky-400">visual-repo</span>
+        <span className="hidden select-none text-sky-400 sm:inline">visual-repo</span>
         <span className="select-none text-slate-600">git:({promptBranch})</span>
         <span className="select-none font-bold text-emerald-500">$</span>
         <input
@@ -106,7 +106,8 @@ function GitTerminalInner({ history, commandHistory, onExecute, disabled, prompt
           onKeyDown={handleKeyDown}
           disabled={disabled}
           placeholder={disabled ? 'Demo running...' : 'Type a git command...'}
-          className="flex-1 bg-transparent text-slate-200 placeholder-slate-600 outline-none caret-emerald-400"
+          aria-label="Git command"
+          className="min-w-0 flex-1 bg-transparent text-slate-200 placeholder-slate-600 outline-none caret-emerald-400"
           autoComplete="off"
           spellCheck={false}
         />

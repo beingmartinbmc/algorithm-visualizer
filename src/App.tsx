@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Header from '@/components/Layout/Header';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import RouteFallback from '@/components/RouteFallback';
@@ -46,6 +46,9 @@ function App() {
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
+              <Route path="/problems" element={<LandingPage library />} />
+              <Route path="/problems/:id" element={<LandingPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
               <Route path="/algorithms" element={<AlgorithmsPage />} />
               <Route path="/algorithms/sorting" element={<SortingPage />} />
               <Route path="/algorithms/tree" element={<TreeTraversalPage />} />

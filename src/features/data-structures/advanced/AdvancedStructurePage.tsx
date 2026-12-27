@@ -1,5 +1,6 @@
+import { useStepPlayback } from '@/hooks/useStepPlayback';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Play, Shuffle, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Shuffle, Volume2, VolumeX } from 'lucide-react';
 import { useDSSound } from '../hooks/useDSSound';
 
 export type AdvancedStructure = 'trie' | 'segment-tree' | 'fenwick-tree';
@@ -51,11 +52,8 @@ export default function AdvancedStructurePage({ structure }: { structure: Advanc
   const info = INFO[structure];
   const [input, setInput] = useState(info.defaultInput);
   const [steps, setSteps] = useState<StructureStep[]>(() => buildStructureSteps(structure, info.defaultInput));
-  const [stepIndex, setStepIndex] = useState(0);
   const [animationDelay, setAnimationDelay] = useState(650);
   const { soundEnabled, toggleSound, playInsert, playDelete, playAccess, playTraverse, playFound, playNotFound } = useDSSound();
-  const currentStep = steps[stepIndex] ?? steps[0];
-
   const playStepSound = (step: StructureStep, index: number) => {
     if (step.event === 'insert') playInsert();
     else if (step.event === 'delete') playDelete();
@@ -65,16 +63,19 @@ export default function AdvancedStructurePage({ structure }: { structure: Advanc
     else playNotFound();
   };
 
+  const { index: stepIndex, playing, seek, togglePlay } = useStepPlayback(steps, animationDelay, i => playStepSound(steps[i], i));
+  const currentStep = steps[stepIndex] ?? steps[0];
+
   const run = () => {
     const next = buildStructureSteps(structure, input);
     setSteps(next);
-    setStepIndex(0);
+    seek(0);
     if (next[0]) playStepSound(next[0], 0);
   };
 
   const goToStep = (nextIndex: number) => {
     const clamped = Math.max(0, Math.min(steps.length - 1, nextIndex));
-    setStepIndex(clamped);
+    seek(clamped);
     const step = steps[clamped];
     if (step) playStepSound(step, clamped);
   };
@@ -84,22 +85,12 @@ export default function AdvancedStructurePage({ structure }: { structure: Advanc
     setInput(nextInput);
     const next = buildStructureSteps(structure, nextInput);
     setSteps(next);
-    setStepIndex(0);
-  };
-
-  const playAll = () => {
-    for (let index = stepIndex; index < steps.length; index += 1) {
-      window.setTimeout(() => {
-        setStepIndex(index);
-        const step = steps[index];
-        if (step) playStepSound(step, index);
-      }, (index - stepIndex) * animationDelay);
-    }
+    seek(0);
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-auto p-4 md:p-6 xl:flex-row">
-      <main className="order-last flex min-h-[520px] flex-1 flex-col gap-4 xl:order-first">
+    <div className="lesson-layout">
+      <main className="lesson-body">
         <section className="rounded-2xl border border-slate-700/50 bg-slate-900/60 p-5 backdrop-blur-sm">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-rose-300">Data Structures</p>
           <h2 className="mt-1 text-xl font-bold text-white">{info.title}</h2>
@@ -110,10 +101,12 @@ export default function AdvancedStructurePage({ structure }: { structure: Advanc
         </section>
       </main>
 
-      <aside className="w-full space-y-4 xl:w-80 xl:shrink-0">
+      <aside className="lesson-controls">
         <Panel title="Operation">
           <label className="text-[11px] text-slate-500">{info.inputLabel}</label>
           <textarea
+            aria-label={info.inputLabel}
+            maxLength={256}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             rows={2}
@@ -166,8 +159,8 @@ export default function AdvancedStructurePage({ structure }: { structure: Advanc
             <button onClick={() => goToStep(stepIndex - 1)} disabled={stepIndex <= 0} className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-800/70 px-2 py-2 text-xs text-slate-300 ring-1 ring-slate-700/50 disabled:opacity-30">
               <ChevronLeft size={13} /> Back
             </button>
-            <button onClick={playAll} disabled={stepIndex >= steps.length - 1} className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 disabled:opacity-30">
-              <Play size={13} /> Play
+            <button onClick={togglePlay} disabled={steps.length < 2} className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 disabled:opacity-30">
+              {playing ? <><Pause size={13} /> Pause</> : <><Play size={13} /> Play</>}
             </button>
             <button onClick={() => goToStep(stepIndex + 1)} disabled={stepIndex >= steps.length - 1} className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-800/70 px-2 py-2 text-xs text-slate-300 ring-1 ring-slate-700/50 disabled:opacity-30">
               Next <ChevronRight size={13} />
@@ -204,7 +197,7 @@ function TreeView({ step }: { step: StructureStep }) {
   const nodes = step.nodes ?? [];
   const highlights = new Set(step.highlights ?? []);
   const padding = 48;
-  const minX = Math.min(...nodes.map((node) => node.x), 0) - padding;
+  const minX = Math.min(...nodes.map((node) => node.x)) - padding;
   const maxX = Math.max(...nodes.map((node) => node.x), 0) + padding;
   const minY = Math.min(...nodes.map((node) => node.y), 0) - padding;
   const maxY = Math.max(...nodes.map((node) => node.y), 0) + padding;
@@ -212,11 +205,11 @@ function TreeView({ step }: { step: StructureStep }) {
   const height = maxY - minY;
 
   return (
-    <div className="h-full min-h-[420px] w-full min-w-0 overflow-auto">
+    <div className="h-full min-h-56 w-full min-w-0 overflow-auto">
       <svg
         viewBox={`${minX} ${minY} ${width} ${height}`}
         className="h-full w-full"
-        style={{ minWidth: Math.max(width, 720), minHeight: Math.max(height, 420) }}
+        style={{ minWidth: width * 0.45, minHeight: height * 0.45 }}
         preserveAspectRatio="xMidYMid meet"
       >
         {nodes.map((node) => {
@@ -244,7 +237,7 @@ function ArrayStructureView({ step, structure }: { step?: StructureStep; structu
   const highlights = new Set(step?.highlights ?? []);
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-x-2 gap-y-7 pb-5">
         {values.map((value, index) => (
           <div key={`${value}-${index}`} className={`relative flex h-14 min-w-14 items-center justify-center rounded-xl px-3 font-mono text-sm font-black ring-1 ${
             highlights.has(index) ? 'bg-rose-500/20 text-rose-200 ring-rose-500/50' : 'bg-slate-800/70 text-slate-200 ring-slate-700/50'
@@ -355,7 +348,7 @@ function segmentSteps(input: string): StructureStep[] {
   const [arrayRaw = '', opRaw = 'query', argsRaw = '0,0'] = input.split(';');
   const arr = parseNumbers(arrayRaw);
   const op = opRaw.trim();
-  const args = parseNumbers(argsRaw);
+  const args = parseNumbers(argsRaw).map(Math.trunc);
   const tree = Array(arr.length * 4).fill(0);
   const steps: StructureStep[] = [];
   const build = (node: number, l: number, r: number) => {
@@ -406,12 +399,13 @@ function fenwickSteps(input: string): StructureStep[] {
     let sum = 0;
     for (let i = index + 1; i > 0; i -= i & -i) {
       sum += bit[i];
-      steps.push({ description: `Read BIT[${i}] while computing prefix(${index}); next index is i - lowbit(i).`, event: 'traverse', array: bit.slice(1), highlights: [i - 1], meta: [`partial:${sum}`, `lowbit:${i & -i}`] });
+      steps.push({ description: `Read BIT[${i}] while computing prefix(${index + 1}); next index is i - lowbit(i).`, event: 'traverse', array: bit.slice(1), highlights: [i - 1], meta: [`partial:${sum}`, `lowbit:${i & -i}`] });
     }
     return sum;
   };
   const op = opRaw.trim();
-  const args = parseNumbers(argsRaw);
+  const args = parseNumbers(argsRaw).map(Math.trunc);
+  if (op === 'build') return steps;
   if (op === 'prefix') {
     const index = Math.max(0, Math.min(arr.length - 1, (args[0] ?? 1) - 1));
     const sum = prefix(index);

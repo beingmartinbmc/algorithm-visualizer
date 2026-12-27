@@ -17,12 +17,12 @@ export default function RubiksCubeGamePage() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-slate-700/50 bg-slate-900/40 px-4 pt-3 backdrop-blur-sm md:px-6">
-        <div className="flex gap-1 overflow-x-auto">
+        <div className="grid grid-flow-col auto-cols-fr gap-1 sm:flex">
           {MODES.map((mode) => (
             <button
               key={mode.id}
               onClick={() => cube.switchMode(mode.id)}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-xs font-medium transition-all md:text-sm ${
+              className={`flex flex-col items-center justify-center gap-1.5 rounded-t-lg px-1 py-2.5 text-xs font-medium transition-all sm:flex-row sm:px-4 md:text-sm ${
                 cube.mode === mode.id
                   ? 'bg-slate-800/80 text-indigo-300 border border-b-0 border-slate-700/50 -mb-px'
                   : 'text-slate-500 hover:bg-slate-800/30 hover:text-slate-300'

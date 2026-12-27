@@ -1,5 +1,6 @@
+import { useStepPlayback } from '@/hooks/useStepPlayback';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Play, RotateCcw, Shuffle, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle, Volume2, VolumeX } from 'lucide-react';
 import { useAlgorithmSound } from './hooks/useAlgorithmSound';
 import AlgorithmCodePanel from './shared/AlgorithmCodePanel';
 
@@ -197,16 +198,16 @@ export default function AlgorithmPlaygroundPage({ demo }: { demo: AlgorithmDemo 
   const info = DEMO_INFO[demo];
   const [input, setInput] = useState(info.defaultInput);
   const [steps, setSteps] = useState<DemoStep[]>(() => buildSteps(demo, info.defaultInput));
-  const [stepIndex, setStepIndex] = useState(0);
   const [animationDelay, setAnimationDelay] = useState(800);
   const { soundEnabled, toggleSound, playEvent } = useAlgorithmSound();
+  const { index: stepIndex, playing, seek, togglePlay } = useStepPlayback(steps, animationDelay, i => playEvent(steps[i].event, i, steps.length));
   const currentStep = steps[stepIndex] ?? steps[0];
   const progress = steps.length > 0 ? ((stepIndex + 1) / steps.length) * 100 : 0;
 
   const run = () => {
     const next = buildSteps(demo, input);
     setSteps(next);
-    setStepIndex(0);
+    seek(0);
     playEvent(next[0]?.event ?? 'visit', 0, next.length);
   };
 
@@ -215,29 +216,19 @@ export default function AlgorithmPlaygroundPage({ demo }: { demo: AlgorithmDemo 
     setInput(nextInput);
     const next = buildSteps(demo, nextInput);
     setSteps(next);
-    setStepIndex(0);
+    seek(0);
   };
 
   const goToStep = (nextIndex: number) => {
     const clamped = Math.max(0, Math.min(steps.length - 1, nextIndex));
-    setStepIndex(clamped);
+    seek(clamped);
     const step = steps[clamped];
     if (step) playEvent(step.event, clamped, steps.length);
   };
 
-  const playAll = () => {
-    for (let index = stepIndex; index < steps.length; index += 1) {
-      window.setTimeout(() => {
-        setStepIndex(index);
-        const step = steps[index];
-        if (step) playEvent(step.event, index, steps.length);
-      }, (index - stepIndex) * animationDelay);
-    }
-  };
-
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-auto p-4 md:p-6 xl:flex-row">
-      <main className="order-last flex min-h-[520px] flex-1 flex-col gap-4 xl:order-first">
+    <div className="lesson-layout">
+      <main className="lesson-body">
         <section className="rounded-2xl border border-slate-700/50 bg-slate-900/60 p-5 backdrop-blur-sm">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-indigo-300">Algorithms</p>
           <h2 className="mt-1 text-xl font-bold text-white">{info.title}</h2>
@@ -247,11 +238,13 @@ export default function AlgorithmPlaygroundPage({ demo }: { demo: AlgorithmDemo 
         <AlgorithmCodePanel pseudocode={info.pseudocode} activeLine={currentStep?.codeLine ?? null} />
       </main>
 
-      <aside className="w-full space-y-4 xl:w-80 xl:shrink-0">
+      <aside className="lesson-controls">
         <section className="rounded-2xl border border-slate-700/50 bg-slate-900/60 p-4 backdrop-blur-sm">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Input</h3>
           <label className="text-[11px] text-slate-500">{info.inputLabel}</label>
           <textarea
+            aria-label={info.inputLabel}
+            maxLength={256}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             rows={2}
@@ -309,8 +302,8 @@ export default function AlgorithmPlaygroundPage({ demo }: { demo: AlgorithmDemo 
             <button onClick={() => goToStep(stepIndex - 1)} disabled={stepIndex <= 0} className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-800/70 px-2 py-2 text-xs text-slate-300 ring-1 ring-slate-700/50 disabled:opacity-30">
               <ChevronLeft size={13} /> Back
             </button>
-            <button onClick={playAll} disabled={stepIndex >= steps.length - 1} className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 disabled:opacity-30">
-              <Play size={13} /> Play
+            <button onClick={togglePlay} disabled={steps.length < 2} className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 disabled:opacity-30">
+              {playing ? <><Pause size={13} /> Pause</> : <><Play size={13} /> Play</>}
             </button>
             <button onClick={() => goToStep(stepIndex + 1)} disabled={stepIndex >= steps.length - 1} className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-800/70 px-2 py-2 text-xs text-slate-300 ring-1 ring-slate-700/50 disabled:opacity-30">
               Next <ChevronRight size={13} />
@@ -354,13 +347,13 @@ function ArrayView({ step, demo }: { step: DemoStep; demo: AlgorithmDemo }) {
   };
   return (
     <section className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-slate-700/50 bg-slate-950/60 p-5">
-      <div className="flex max-w-full flex-wrap items-end justify-center gap-2">
+      <div className="flex max-w-full flex-wrap items-end justify-center gap-x-2 gap-y-7 pb-5">
         {values.map((value, index) => (
           <div key={`${value}-${index}`} className={`relative flex h-16 min-w-12 items-center justify-center rounded-xl px-3 font-mono text-sm font-black ring-1 transition-all ${colorFor(value, index)}`}>
             {value}
-            {Object.entries(step.pointers ?? {}).filter(([, pointerIndex]) => pointerIndex === index).map(([label]) => (
-              <span key={label} className="absolute -bottom-5 text-[9px] uppercase tracking-wide text-amber-300">{label}</span>
-            ))}
+            <span className="absolute -bottom-5 text-[10px] whitespace-nowrap text-amber-300">
+              {Object.keys(step.pointers ?? {}).filter(key => step.pointers?.[key] === index).join('/')}
+            </span>
           </div>
         ))}
       </div>
@@ -371,11 +364,11 @@ function ArrayView({ step, demo }: { step: DemoStep; demo: AlgorithmDemo }) {
 function ContainerView({ step }: { step: DemoStep }) {
   const groups = step.stacks ?? step.queues ?? {};
   return (
-    <section className="grid flex-1 gap-4 rounded-2xl border border-slate-700/50 bg-slate-950/60 p-5 md:grid-cols-2">
+    <section className="grid flex-1 gap-4 rounded-2xl border border-slate-700/50 bg-slate-950/60 p-3 sm:p-5 grid-cols-2">
       {Object.entries(groups).map(([name, values]) => (
         <div key={name} className="flex flex-col justify-end rounded-xl bg-slate-900/70 p-4 ring-1 ring-slate-700/50">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{name}</h3>
-          <div className="flex min-h-64 flex-col-reverse gap-2">
+          <div className="flex min-h-32 flex-col-reverse gap-2">
             {values.map((value, index) => (
               <div key={`${name}-${value}-${index}`} className="rounded-lg bg-indigo-500/15 px-3 py-2 text-center font-mono text-sm font-bold text-indigo-200 ring-1 ring-indigo-500/30">
                 {value}
@@ -390,12 +383,12 @@ function ContainerView({ step }: { step: DemoStep }) {
 
 function PegView({ pegs }: { pegs: number[][] }) {
   return (
-    <section className="grid flex-1 items-end gap-4 rounded-2xl border border-slate-700/50 bg-slate-950/60 p-5 md:grid-cols-3">
+    <section className="grid flex-1 items-end gap-4 rounded-2xl border border-slate-700/50 bg-slate-950/60 p-2 sm:p-5 grid-cols-3">
       {pegs.map((peg, pegIndex) => (
-        <div key={pegIndex} className="relative flex h-72 flex-col-reverse items-center justify-start gap-1 rounded-xl bg-slate-900/70 p-4 ring-1 ring-slate-700/50">
-          <div className="absolute bottom-4 h-56 w-2 rounded-full bg-slate-700" />
+        <div key={pegIndex} className="relative flex h-48 md:h-72 flex-col-reverse items-center justify-start gap-1 rounded-xl bg-slate-900/70 p-4 ring-1 ring-slate-700/50">
+          <div className="absolute bottom-4 h-36 md:h-56 w-2 rounded-full bg-slate-700" />
           {peg.map((disk) => (
-            <div key={`${pegIndex}-${disk}`} className="z-10 h-6 rounded-md bg-gradient-to-r from-cyan-500 to-indigo-500 ring-1 ring-cyan-300/40" style={{ width: `${disk * 34 + 34}px` }} />
+            <div key={`${pegIndex}-${disk}`} className="z-10 h-6 rounded-md bg-gradient-to-r from-cyan-500 to-indigo-500 ring-1 ring-cyan-300/40" style={{ width: `${disk * 16 + 20}%` }} />
           ))}
           <span className="absolute bottom-0 text-[10px] font-mono text-slate-500">Peg {pegIndex + 1}</span>
         </div>
@@ -409,7 +402,7 @@ function GridView({ step }: { step: DemoStep }) {
   const path = new Set(step.path ?? []);
   return (
     <section className="flex flex-1 items-center justify-center rounded-2xl border border-slate-700/50 bg-slate-950/60 p-5">
-      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${step.grid?.[0]?.length ?? 0}, minmax(0, 1fr))` }}>
+      <div className="grid w-full max-w-[276px] gap-1" style={{ gridTemplateColumns: `repeat(${step.grid?.[0]?.length ?? 0}, minmax(0, 1fr))` }}>
         {step.grid?.flatMap((row, rowIndex) => row.map((cell, colIndex) => {
           const idx = rowIndex * row.length + colIndex;
           const isPath = path.has(idx);
@@ -427,7 +420,7 @@ function GridView({ step }: { step: DemoStep }) {
                   : isVisited
                     ? 'bg-indigo-500/70 ring-indigo-300'
                     : 'bg-slate-900 ring-slate-700';
-          return <div key={idx} className={`h-9 w-9 rounded-md ring-1 ${className}`} />;
+          return <div key={idx} className={`aspect-square rounded-md ring-1 ${className}`} />;
         }))}
       </div>
     </section>

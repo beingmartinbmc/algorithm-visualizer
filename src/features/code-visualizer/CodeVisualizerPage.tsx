@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useStepPlayback } from '@/hooks/useStepPlayback';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -135,8 +136,8 @@ function ArrayVisualization({ frame }: { frame: TraceFrame }) {
 export default function CodeVisualizerPage() {
   const [source, setSource] = useState(SAMPLES[0].code);
   const [result, setResult] = useState<VisualizationResult>(() => visualizeCode(SAMPLES[0].code));
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [builtSource, setBuiltSource] = useState(source);
+  const { index: frameIndex, playing, seek: goToFrame, togglePlay, setPlaying } = useStepPlayback(result.frames, 650);
   const [error, setError] = useState<string | null>(null);
   const frame = result.frames[frameIndex] ?? result.frames[0];
   const previousFrame = result.frames[Math.max(0, frameIndex - 1)];
@@ -150,26 +151,12 @@ export default function CodeVisualizerPage() {
     );
   }, [frame, frameIndex, previousFrame]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => {
-      setFrameIndex((index) => {
-        if (index >= result.frames.length - 1) {
-          setPlaying(false);
-          return index;
-        }
-        return index + 1;
-      });
-    }, 650);
-    return () => window.clearInterval(timer);
-  }, [playing, result.frames.length]);
-
   const run = (nextSource = source) => {
     try {
       const nextResult = visualizeCode(nextSource);
       setResult(nextResult);
-      setFrameIndex(0);
-      setPlaying(false);
+      setBuiltSource(nextSource);
+      goToFrame(0);
       setError(null);
     } catch (caught) {
       setPlaying(false);
@@ -182,11 +169,6 @@ export default function CodeVisualizerPage() {
     run(sample.code);
   };
 
-  const goToFrame = (index: number) => {
-    setPlaying(false);
-    setFrameIndex(Math.max(0, Math.min(result.frames.length - 1, index)));
-  };
-
   return (
     <div className="book-page flex-1 overflow-y-auto">
       <main className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
@@ -195,7 +177,7 @@ export default function CodeVisualizerPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/8 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200">
               <ShieldCheck size={13} /> Safe code lab
             </div>
-            <h1 className="font-display mt-5 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Visualize your code</h1>
+            <h1 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Visualize your code</h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">
               Enter a small JavaScript algorithm, then play through every state change. The interpreter supports variables, arrays, conditions, and bounded loops without executing arbitrary browser code.
             </p>
@@ -227,10 +209,10 @@ export default function CodeVisualizerPage() {
             <div className="relative bg-[#080d18]">
               <textarea
                 value={source}
-                onChange={(event) => setSource(event.target.value)}
+                onChange={(event) => { setPlaying(false); setSource(event.target.value); }}
                 spellCheck={false}
                 aria-label="Code to visualize"
-                className="h-[500px] w-full resize-y bg-transparent p-4 font-mono text-[12px] leading-6 text-slate-300 outline-none placeholder:text-slate-700 sm:p-5"
+                className="h-72 lg:h-[500px] w-full resize-y bg-transparent p-4 font-mono text-[12px] leading-6 text-slate-300 outline-none placeholder:text-slate-700 sm:p-5"
               />
               <div className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-slate-950/90 px-2 py-1 font-mono text-[9px] text-slate-600 ring-1 ring-white/[0.06]">
                 {lines.length}/{CODE_LIMITS.sourceLines} lines · {source.length}/{CODE_LIMITS.sourceCharacters} chars
@@ -262,7 +244,7 @@ export default function CodeVisualizerPage() {
                 <div className="flex items-center gap-1.5">
                   <button type="button" onClick={() => goToFrame(0)} aria-label="Restart visualization" className="trace-control"><RotateCcw size={14} /></button>
                   <button type="button" onClick={() => goToFrame(frameIndex - 1)} aria-label="Previous step" disabled={frameIndex === 0} className="trace-control"><ArrowLeft size={14} /></button>
-                  <button type="button" onClick={() => setPlaying((value) => !value)} aria-label={playing ? 'Pause visualization' : 'Play visualization'} className="trace-control trace-control-primary">
+                  <button type="button" onClick={togglePlay} disabled={result.frames.length < 2} aria-label={playing ? 'Pause visualization' : 'Play visualization'} className="trace-control trace-control-primary">
                     {playing ? <Pause size={14} /> : <Play size={14} />}
                   </button>
                   <button type="button" onClick={() => goToFrame(frameIndex + 1)} aria-label="Next step" disabled={frameIndex === result.frames.length - 1} className="trace-control"><ArrowRight size={14} /></button>
@@ -313,14 +295,14 @@ export default function CodeVisualizerPage() {
 
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
                   <div className="book-panel overflow-hidden">
-                    <div className="border-b border-white/[0.07] px-4 py-3 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">Source playback</div>
+                    <div className="border-b border-white/[0.07] px-4 py-3 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">Source playback{source !== builtSource && ' · last successful run'}</div>
                     <pre className="max-h-80 overflow-auto bg-[#080d18] p-3 font-mono text-[11px] leading-6">
-                      {lines.map((line, index) => {
+                      {builtSource.split(/\r?\n/).map((line, index) => {
                         const active = index + 1 === frame.line;
                         return (
                           <div key={index} className={`flex rounded-md px-2 ${active ? 'bg-emerald-300/12 text-emerald-100 ring-1 ring-emerald-300/20' : 'text-slate-500'}`}>
                             <span className={`mr-4 w-6 shrink-0 select-none text-right ${active ? 'text-emerald-300' : 'text-slate-700'}`}>{index + 1}</span>
-                            <code>{line || ' '}</code>
+                            <code className="whitespace-pre-wrap break-all">{line || ' '}</code>
                           </div>
                         );
                       })}

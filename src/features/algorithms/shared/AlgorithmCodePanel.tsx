@@ -27,7 +27,12 @@ export default function AlgorithmCodePanel({ pseudocode, activeLine = null, titl
 
   // Keep the executing line visible as playback advances.
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const line = activeRef.current;
+    const pane = line?.parentElement?.parentElement;
+    if (!line || !pane) return;
+    const { top, bottom } = line.getBoundingClientRect();
+    const bounds = pane.getBoundingClientRect();
+    if (top < bounds.top || bottom > bounds.bottom) pane.scrollTop += top - bounds.top - pane.clientHeight / 2;
   }, [activeLine]);
 
   return (
@@ -40,7 +45,7 @@ export default function AlgorithmCodePanel({ pseudocode, activeLine = null, titl
       </div>
 
       <div className="max-h-[420px] overflow-auto rounded-xl bg-slate-950/70 p-2 ring-1 ring-slate-800/70">
-        <pre className="font-mono text-[11px] leading-relaxed">
+        <pre className="font-mono text-xs leading-relaxed">
           {pseudocode.map((line, index) => {
             const isActive = index === activeLine;
             return (
@@ -56,7 +61,7 @@ export default function AlgorithmCodePanel({ pseudocode, activeLine = null, titl
                 <span className={`select-none text-right tabular-nums ${isActive ? 'text-indigo-300' : 'text-slate-600'}`} style={{ minWidth: '1.6rem' }}>
                   {index + 1}
                 </span>
-                <span className="whitespace-pre">{line.length ? line : ' '}</span>
+                <span className="whitespace-pre-wrap break-all">{line.length ? line : ' '}</span>
               </div>
             );
           })}

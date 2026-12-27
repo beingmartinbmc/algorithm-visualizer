@@ -51,7 +51,7 @@ export default function LinkedListCanvas({ nodes, currentStep, variant }: Linked
           viewBox={`0 0 ${totalWidth + 20} ${svgHeight}`}
           width={totalWidth + 20}
           height={svgHeight}
-          className="mx-auto block"
+          className="mx-auto block h-auto max-w-full"
         >
           {rows.map((row, rowIdx) => {
             const y = rowIdx * rowH + 20;

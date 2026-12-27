@@ -2,11 +2,14 @@ import { useState, useCallback } from 'react';
 import type { GridMatrix, Position } from '../types/graph';
 import { NodeType } from '../types/graph';
 
-const DEFAULT_ROWS = 25;
-const DEFAULT_COLS = 50;
-
-const DEFAULT_START: Position = { row: 12, col: 10 };
-const DEFAULT_END: Position = { row: 12, col: 39 };
+// Choose the board once per visit. Rotating a phone must preserve a drawn maze.
+function initialBoard() {
+  const rows = window.matchMedia('(max-width: 820px)').matches ? 12 : 25;
+  const cols = rows * 2;
+  const start = { row: Math.floor(rows / 2), col: Math.floor(cols / 5) };
+  const end = { row: start.row, col: cols - 1 - start.col };
+  return { rows, cols, start, end };
+}
 
 function createNode(row: number, col: number): import('../types/graph').GridNode {
   return {
@@ -39,19 +42,19 @@ function createInitialGrid(rows: number, cols: number, start: Position, end: Pos
 export type DrawMode = 'wall' | 'eraser' | 'start' | 'end' | null;
 
 export function useGrid() {
+  const [{ rows, cols, start, end }] = useState(initialBoard);
   const [grid, setGrid] = useState<GridMatrix>(() =>
-    createInitialGrid(DEFAULT_ROWS, DEFAULT_COLS, DEFAULT_START, DEFAULT_END)
+    createInitialGrid(rows, cols, start, end)
   );
-  const [startPos, setStartPos] = useState<Position>(DEFAULT_START);
-  const [endPos, setEndPos] = useState<Position>(DEFAULT_END);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const [startPos, setStartPos] = useState<Position>(start);
+  const [endPos, setEndPos] = useState<Position>(end);
   const [drawMode, setDrawMode] = useState<DrawMode>('wall');
 
   const resetGrid = useCallback(() => {
-    setGrid(createInitialGrid(DEFAULT_ROWS, DEFAULT_COLS, DEFAULT_START, DEFAULT_END));
-    setStartPos(DEFAULT_START);
-    setEndPos(DEFAULT_END);
-  }, []);
+    setGrid(createInitialGrid(rows, cols, start, end));
+    setStartPos(start);
+    setEndPos(end);
+  }, [rows, cols, start, end]);
 
   const clearVisualization = useCallback(() => {
     setGrid((prev) =>
@@ -110,16 +113,17 @@ export function useGrid() {
 
   const setNodeType = useCallback((row: number, col: number, type: NodeType) => {
     setGrid((prev) => {
-      const newGrid = prev.map((r) => r.map((n) => ({ ...n })));
-      newGrid[row][col].type = type;
+      const newGrid = [...prev];
+      newGrid[row] = [...prev[row]];
+      newGrid[row][col] = { ...prev[row][col], type };
       return newGrid;
     });
   }, []);
 
   const generateMaze = useCallback(() => {
-    const newGrid = createInitialGrid(DEFAULT_ROWS, DEFAULT_COLS, DEFAULT_START, DEFAULT_END);
-    for (let r = 0; r < DEFAULT_ROWS; r++) {
-      for (let c = 0; c < DEFAULT_COLS; c++) {
+    const newGrid = createInitialGrid(rows, cols, start, end);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
         if (
           newGrid[r][c].type !== NodeType.START &&
           newGrid[r][c].type !== NodeType.END &&
@@ -130,18 +134,16 @@ export function useGrid() {
       }
     }
     setGrid(newGrid);
-    setStartPos(DEFAULT_START);
-    setEndPos(DEFAULT_END);
-  }, []);
+    setStartPos(start);
+    setEndPos(end);
+  }, [rows, cols, start, end]);
 
   return {
     grid,
     startPos,
     endPos,
-    isDrawing,
     drawMode,
     setDrawMode,
-    setIsDrawing,
     resetGrid,
     clearVisualization,
     handleNodeInteraction,

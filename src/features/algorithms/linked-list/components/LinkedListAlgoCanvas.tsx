@@ -53,8 +53,8 @@ function ListView({ step }: { step: LLStep }) {
   const rows = Math.ceil(nodes.length / PER_ROW);
   const cols = Math.min(nodes.length, PER_ROW);
   const width = cols * STEP + GAP;
-  const height = rows * ROW_H + 20;
-  const pad = 28; // top padding for pointer labels
+  const height = rows * ROW_H + 44;
+  const pad = 42; // top padding for pointer labels
 
   const pos = (idx: number) => {
     const r = Math.floor(idx / PER_ROW);
@@ -65,7 +65,7 @@ function ListView({ step }: { step: LLStep }) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 overflow-auto px-2">
       <div className="w-full overflow-auto">
-      <svg viewBox={`0 0 ${width + 20} ${height}`} width={width + 20} height={height} className="mx-auto block">
+      <svg viewBox={`0 0 ${width + 20} ${height}`} width={width + 20} height={height} className="mx-auto block h-auto max-w-full">
         {/* edges */}
         {nodes.map((node, idx) => {
           const isLast = idx === nodes.length - 1;
@@ -130,7 +130,7 @@ function ListView({ step }: { step: LLStep }) {
           return (
             <g key={node.id}>
               {idx === 0 && (
-                <text x={x + NODE_W / 2} y={y - 16} textAnchor="middle" fontSize="9" fill="#818cf8" fontFamily="monospace">head</text>
+                <text x={x + NODE_W / 2} y={y - 8 - ptrs.length * 11} textAnchor="middle" fontSize="9" fill="#818cf8" fontFamily="monospace">head</text>
               )}
               {/* pointer labels stacked above the node */}
               {ptrs.map((p, i) => (

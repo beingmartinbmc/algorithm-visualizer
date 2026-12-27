@@ -52,7 +52,7 @@ export default function TrieCanvas({ layout, matchedNodeIds, currentStepNodeId }
       <svg
         viewBox={viewBox}
         className="w-full h-full"
-        style={{ minWidth: contentWidth, minHeight: contentHeight }}
+        style={{ minWidth: contentWidth * 0.5, minHeight: contentHeight * 0.6 }}
         preserveAspectRatio="xMidYMid meet"
       >
         {/* Edges */}

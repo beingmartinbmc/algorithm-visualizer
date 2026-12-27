@@ -1,3 +1,4 @@
+import VisualizerLayout from '@/components/VisualizerLayout';
 import TreeCanvas from './components/TreeCanvas';
 import TraversalControls from './components/TraversalControls';
 import { useTreeTraversal } from './hooks/useTreeTraversal';
@@ -31,8 +32,8 @@ export default function TreeTraversalPage() {
   } = useTreeTraversal();
 
   return (
-    <div className="flex flex-1 flex-col md:flex-row gap-4 md:gap-6 overflow-auto p-4 md:p-6">
-      <div className="order-last md:order-first flex md:flex-1 flex-col items-center justify-center gap-3 min-h-[40vh] md:min-h-0 max-h-[50vh] md:max-h-none overflow-auto">
+    <VisualizerLayout chapter="algorithms" title="Tree Traversal">
+      <div className="demo-canvas">
         <TreeCanvas
           root={root}
           visitedIds={visitedIds}
@@ -63,6 +64,6 @@ export default function TreeTraversalPage() {
         onStop={stopPlaying}
         onReset={reset}
       />
-    </div>
+    </VisualizerLayout>
   );
 }

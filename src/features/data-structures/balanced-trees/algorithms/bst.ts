@@ -1,3 +1,4 @@
+import { assignPositions } from '@/lib/treeLayout';
 import type { BTreeNode, TreeStep } from '../types/balancedTree';
 
 let idCounter = 0;
@@ -24,17 +25,9 @@ function cloneTree(node: BTreeNode | null, parent: BTreeNode | null = null): BTr
   return n;
 }
 
-function assignPositions(node: BTreeNode | null, depth: number, x: number, spread: number) {
-  if (!node) return;
-  node.x = x;
-  node.y = depth * 70;
-  assignPositions(node.left, depth + 1, x - spread, spread * 0.55);
-  assignPositions(node.right, depth + 1, x + spread, spread * 0.55);
-}
-
 function snapshot(root: BTreeNode | null): BTreeNode | null {
   const c = cloneTree(root);
-  if (c) assignPositions(c, 0, 0, 300);
+  if (c) assignPositions(c);
   return c;
 }
 
@@ -80,7 +73,7 @@ export function bstInsert(root: BTreeNode | null, value: number): { root: BTreeN
   }
 
   const newRoot = insert(root ? cloneTree(root) : null, null);
-  if (newRoot) assignPositions(newRoot, 0, 0, 300);
+  if (newRoot) assignPositions(newRoot);
 
   steps.forEach((s) => {
     s.snapshotRoot = snapshot(newRoot);
@@ -130,7 +123,7 @@ export function bstDelete(root: BTreeNode | null, value: number): { root: BTreeN
   }
 
   workRoot = remove(workRoot) as BTreeNode;
-  if (workRoot) assignPositions(workRoot, 0, 0, 300);
+  if (workRoot) assignPositions(workRoot);
 
   steps.forEach((s) => {
     s.snapshotRoot = snapshot(workRoot);
@@ -157,7 +150,7 @@ export function createBSTFromValues(values: number[]): BTreeNode | null {
   for (const v of values) {
     root = bstInsertSilent(root, v);
   }
-  if (root) assignPositions(root, 0, 0, 300);
+  if (root) assignPositions(root);
   return root;
 }
 

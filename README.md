@@ -1,12 +1,22 @@
-# Algorithm Visualizer
+# Algorithm Atlas
 
-An interactive, browser-based playground for learning algorithms, data structures, and Git through animation. Every algorithm runs in the browser as pure TypeScript — no backend, no telemetry, no tracking.
+Study interview problems, algorithms, data structures, and Git through interactive visualizations. All traces run in the browser. Saved problems and solved status use local storage.
 
 **Live demo:** https://beingmartinbmc.github.io/algorithm-visualizer/
 
 ---
 
-## What's inside
+## Study a problem
+
+The home page opens **Container With Most Water**. Open **Problems** to browse 30 walkthroughs, or use **Problem list** inside a lesson to search by number, name, topic, difficulty, or progress. Every walkthrough has a direct link at `/problems/<number>` under the app base path.
+
+1. Read the description, run either example, or use **Edit input** to try a small case of your own. Each lesson lists its visualization limits.
+2. Step through the state changes and switch to **Code** to see the corresponding JavaScript line. Use Space to play or pause, the arrow keys to step, R to restart, and F to expand the diagram.
+3. Open **Approach** for the reasoning and complexity. Bookmark the problem to revisit it or mark it solved. Progress is local to this browser.
+
+Topics include hash tables, prefix sums, two pointers, sliding windows, greedy choices, interval merging, rotated binary search, quickselect, dynamic programming, monotonic stacks, backtracking, bit manipulation, KMP, tree recursion, flood fill, topological sorting, and union find.
+
+## Other visualizations
 
 - **Sorting** — bubble, selection, insertion, quick, heap, merge with step-by-step bar animation and audio.
 - **Graph traversals** — BFS, DFS, Dijkstra, A* on an interactive grid; draw walls, place start/end, generate mazes.
@@ -60,6 +70,10 @@ The pure-TS layer (`algorithms/` or `engine/`) returns arrays of `Step` objects 
 - makes step-back / scrubbing / replay free,
 - separates "what the algorithm does" from "how it animates."
 
+### Adding an interview problem
+
+Add a `Problem` in `src/features/problems/algorithms/`. Include a unique problem number, examples, a JavaScript solution, and a pure trace builder with input bounds. Each step points to a one-based solution line and supplies chart, matrix, or row data. The tests run each checked-in solution against the examples and compare its result with the trace. The browser never executes the solution strings.
+
 ### Adding a new visualization
 
 1. Create `src/features/myThing/`.
@@ -71,6 +85,8 @@ The pure-TS layer (`algorithms/` or `engine/`) returns arrays of `Step` objects 
 
 ### Cross-cutting helpers
 
+- `src/hooks/useStepPlayback.ts` — one cancellable timer for playback and seeking.
+- `src/lib/treeLayout.ts` — shared node placement for traversals and search trees.
 - `src/lib/MinHeap.ts` — generic binary heap. Used by Dijkstra and A*.
 - `src/lib/audioContext.ts` — single shared, lazy `AudioContext` with autoplay-policy and Safari-interrupted-state handling.
 - `src/components/ErrorBoundary.tsx` — wraps the route tree; one crashing visualization can't blank the app.
@@ -103,7 +119,7 @@ npm run build
 
 - **TypeScript:** `tsc -b` passes with zero errors. Strict mode, `verbatimModuleSyntax`, `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly`.
 - **ESLint:** zero errors, zero warnings.
-- **Tests:** Vitest suite covering the pure step-builders in `algorithms/` (sorting, graph pathfinding, tree traversals, tree generation, linked-list algorithms, random-input helpers). CI runs `vitest run --coverage` and blocks merges below an 85% coverage gate.
+- **Tests:** Vitest covers interview walkthroughs, sorting, pathfinding, tree traversal and layout, linked lists, and the code interpreter. CI runs `vitest run --coverage` and blocks merges below an 85% coverage gate.
 - **Bundle:** initial route loads only landing-page + section-index chunks; feature pages are code-split.
 
 ## License

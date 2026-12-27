@@ -1,3 +1,4 @@
+import VisualizerLayout from '@/components/VisualizerLayout';
 import SudokuGridComponent from './components/SudokuGrid';
 import SudokuControls from './components/SudokuControls';
 import { useSudoku } from './hooks/useSudoku';
@@ -29,8 +30,8 @@ export default function SudokuPage() {
   } = useSudoku();
 
   return (
-    <div className="flex flex-1 flex-col md:flex-row gap-4 md:gap-6 overflow-auto p-4 md:p-6">
-      <div className="order-last md:order-first flex md:flex-1 flex-col items-center justify-center gap-3 min-h-[40vh] md:min-h-0 max-h-[50vh] md:max-h-none overflow-auto">
+    <VisualizerLayout chapter="practice" title="Sudoku Solver">
+      <div className="demo-canvas">
         <SudokuGridComponent
           grid={grid}
           gridSize={gridSize}
@@ -41,7 +42,7 @@ export default function SudokuPage() {
         />
         {isEditing && (
           <p className="text-xs text-amber-300/60 animate-pulse">
-            Editing mode — click cells and type numbers
+            Select a cell and type {gridSize === 16 ? '1–9 or A–G' : `1–${gridSize}`}. Use 0 to clear.
           </p>
         )}
       </div>
@@ -65,6 +66,6 @@ export default function SudokuPage() {
         onEditCurrent={editCurrentPuzzle}
         onLockCustom={lockCustomPuzzle}
       />
-    </div>
+    </VisualizerLayout>
   );
 }

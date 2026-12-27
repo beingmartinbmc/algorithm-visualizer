@@ -14,6 +14,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'text-summary'],
       include: [
+        'src/features/problems/algorithms/**',
+        'src/lib/treeLayout.ts',
         'src/features/sorting/algorithms/**',
         'src/features/traversals/tree/algorithms/**',
         'src/features/traversals/graph/algorithms/**',

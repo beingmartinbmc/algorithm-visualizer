@@ -30,7 +30,7 @@ function BarChartComponent({ array, comparing, swapping, sortedIndices }: BarCha
   const barWidth = Math.max(2, Math.min(20, Math.floor(900 / array.length) - 1));
 
   return (
-    <div className="flex h-[500px] items-end justify-center gap-[1px] rounded-xl border border-slate-700/50 bg-slate-950/80 p-6 backdrop-blur-sm shadow-2xl">
+    <div className="flex h-full max-h-[550px] w-full max-w-[1050px] items-end justify-center gap-[1px] rounded-xl border border-slate-700/50 bg-slate-950/80 p-2 sm:p-5 backdrop-blur-sm shadow-2xl">
       {array.map((value, index) => {
         const heightPercent = (value / maxVal) * 100;
         const colorClass = getBarColor(index, comparing, swapping, sortedIndices);
@@ -38,10 +38,10 @@ function BarChartComponent({ array, comparing, swapping, sortedIndices }: BarCha
         return (
           <div
             key={index}
-            className={`transition-all duration-75 rounded-t-sm ${colorClass}`}
+            className={`min-w-0 flex-1 transition-all duration-75 rounded-t-sm ${colorClass}`}
             style={{
               height: `${heightPercent}%`,
-              width: `${barWidth}px`,
+              maxWidth: `${barWidth}px`,
             }}
           />
         );

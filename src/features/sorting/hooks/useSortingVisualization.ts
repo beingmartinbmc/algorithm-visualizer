@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { SortingAlgorithmType, SortingStep, VisualizationSpeed } from '../types/sorting';
 import { SPEED_MAP } from '../types/sorting';
 import { runSortingAlgorithm } from '../algorithms';
@@ -58,6 +58,8 @@ export function useSortingVisualization() {
     setComparing(null);
     setSwapping(null);
   }, []);
+
+  useEffect(() => () => stopVisualization(), [stopVisualization]);
 
   const visualize = useCallback(() => {
     stopVisualization();

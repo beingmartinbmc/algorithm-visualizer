@@ -1,143 +1,151 @@
-import { ArrowRight, BookMarked, Braces, Eye, ListTree, MousePointer2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { BOOK_CHAPTERS } from '@/content/book';
+import { useStepPlayback } from '@/hooks/useStepPlayback';
+import { useEffect, useRef, useState } from 'react';
+import { Bookmark, ChartNoAxesColumn, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Keyboard, List, Maximize, Minimize, Pause, Pencil, Play, RotateCcw, Shuffle, SkipBack, SkipForward, X } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { problems } from '@/features/problems/algorithms';
+import type { Input, Problem } from '@/features/problems/algorithms/model';
+import ProblemList from '@/features/problems/ProblemList';
+import Explanation from '@/features/problems/Explanation';
+import Diagram from '@/features/problems/Diagram';
+import EditInput from '@/features/problems/EditInput';
+import '@/features/problems/problems.css';
 
-const READING_STEPS = [
-  {
-    icon: BookMarked,
-    number: '01',
-    title: 'Read the idea',
-    description: 'Start with the purpose, invariants, and complexity before touching the controls.',
-  },
-  {
-    icon: MousePointer2,
-    number: '02',
-    title: 'Change the input',
-    description: 'Try edge cases, move one step at a time, and predict the next state.',
-  },
-  {
-    icon: Eye,
-    number: '03',
-    title: 'Watch state move',
-    description: 'Follow pointers, frontiers, arrays, and call stacks as the algorithm runs.',
-  },
-];
+function useProgress(key: string) {
+  const [ids, setIds] = useState<number[]>(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(key) ?? '[]');
+      return problems.filter(p => Array.isArray(list) && list.includes(p.id)).map(p => p.id);
+    } catch { return []; }
+  });
+  const toggle = (id: number) => {
+    const next = ids.includes(id) ? ids.filter(n => n !== id) : [...ids, id];
+    setIds(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Storage may be unavailable in private browsing. */ }
+  };
+  return { ids, toggle };
+}
 
-export default function LandingPage() {
-  const lessonCount = BOOK_CHAPTERS.reduce((count, chapter) => count + Math.max(1, chapter.topics.length), 0);
+const shortcuts = [['Space', 'Play or pause'], ['← / →', 'Previous or next step'], ['R', 'Restart'], ['F', 'Expand or restore'], ['Esc', 'Close or restore']];
+
+export default function LandingPage({ library = false }: { library?: boolean }) {
+  const { id } = useParams();
+  const problem = id ? problems.find(p => String(p.id) === id) : problems[0];
+  const saved = useProgress('atlas:saved');
+  const solved = useProgress('atlas:solved');
+  if (library) return (
+    <main className="workspace library">
+      <title>Problems · Algorithm Atlas</title>
+      <h1>Problems</h1>
+      <ProblemList saved={saved.ids} solved={solved.ids} />
+    </main>
+  );
+  if (!problem) return <Navigate to="/" replace />;
+  return <Workspace key={problem.id} problem={problem} solved={solved} saved={saved} />;
+}
+
+type Progress = ReturnType<typeof useProgress>;
+
+function Workspace({ problem, saved, solved }: { problem: Problem; saved: Progress; solved: Progress }) {
+  const position = problems.indexOf(problem);
+  const navigate = useNavigate();
+  const relative = (offset: number) => '/problems/' + problems[(position + offset + problems.length) % problems.length].id;
+  const [modal, setModal] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [input, setInput] = useState(problem.examples[0].input);
+  const [trace, setTrace] = useState(() => problem.trace(input));
+  const [speed, setSpeed] = useState(1);
+  const { steps, result } = trace;
+  const { index, playing, setPlaying, seek, togglePlay, last } = useStepPlayback(steps, 1800 / speed);
+  const step = steps[index];
+  const done = index === last;
+  const isSaved = saved.ids.includes(problem.id);
+  const isSolved = solved.ids.includes(problem.id);
+
+  function open(title: string) {
+    setPlaying(false);
+    setModal(title);
+    dialog.current?.showModal();
+  }
+  function close() {
+    dialog.current?.close();
+  }
+  function run(next: Input) {
+    const built = problem.trace(next);
+    setInput(next);
+    setTrace(built);
+    seek(0);
+    setPlaying(built.steps.length > 1);
+    panel.current?.scrollIntoView({ block: 'nearest' });
+  }
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (modal || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea, [contenteditable]')) return;
+      if (e.key === 'ArrowRight') seek(index + 1);
+      else if (e.key === 'ArrowLeft') seek(index - 1);
+      else if (e.key.toLowerCase() === 'r') seek(0);
+      else if (e.key.toLowerCase() === 'f') setExpanded(!expanded);
+      else if (e.key === 'Escape') setExpanded(false);
+      else if (e.key === ' ' && !(e.target as HTMLElement).closest('a, button, summary')) togglePlay();
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   return (
-    <div className="book-page flex-1 overflow-y-auto">
-      <main className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
-        <section className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/8 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200">
-              <BookMarked size={13} /> A visual computer science handbook
-            </div>
-            <h1 className="font-display mt-7 text-5xl font-semibold leading-[1.02] tracking-[-0.04em] text-white sm:text-6xl lg:text-7xl">
-              Learn algorithms as
-              <span className="block bg-gradient-to-r from-amber-200 via-orange-200 to-rose-300 bg-clip-text text-transparent">ideas you can see.</span>
-            </h1>
-            <p className="mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">
-              A structured path through data structures, algorithms, practice challenges, and developer tools—each paired with an interactive visualization.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/data-structures" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 text-sm font-bold text-slate-950 transition-colors hover:bg-amber-200">
-                Start chapter one <ArrowRight size={16} />
-              </Link>
-              <Link to="/visualize-code" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 text-sm font-semibold text-slate-200 transition-colors hover:border-emerald-300/30 hover:bg-emerald-300/8 hover:text-emerald-200">
-                <Braces size={16} /> Visualize your code
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600">
-              <span><strong className="mr-1 font-mono text-slate-300">{lessonCount}</strong>interactive lessons</span>
-              <span><strong className="mr-1 font-mono text-slate-300">100%</strong>browser based</span>
-              <span><strong className="mr-1 font-mono text-slate-300">0</strong>tracking scripts</span>
-            </div>
+    <main className={`workspace atlas-wrap ${expanded ? 'expanded' : ''}`}>
+      <title>{`${problem.title} · Algorithm Atlas`}</title>
+      <div className="problem-nav">
+        <button className="list-button" onClick={() => open('Problem list')}><List size={18} />Problem list<ChevronDown size={15} /></button>
+        <span className="divider" />
+        <Link to={relative(-1)} aria-label="Previous problem" title="Previous problem"><ChevronLeft size={19} /></Link>
+        <Link to={relative(1)} aria-label="Next problem" title="Next problem"><ChevronRight size={19} /></Link>
+        <button aria-label="Random problem" title="Random problem" onClick={() => navigate(relative(1 + Math.floor(Math.random() * (problems.length - 1))))}><Shuffle size={17} /></button>
+        <button className="bookmark" title={isSaved ? 'Remove bookmark' : 'Save problem'} aria-label="Save problem" aria-pressed={isSaved} onClick={() => saved.toggle(problem.id)}><Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} /></button>
+        <button className="solve" aria-label="Mark as solved" aria-pressed={isSolved} onClick={() => solved.toggle(problem.id)}>
+          {isSolved ? <Check size={17}/> : <CircleCheck size={17}/>}<span>{isSolved ? 'Solved' : 'Mark as solved'}</span>
+        </button>
+      </div>
+      <div className="study">
+        <Explanation problem={problem} line={step.line} run={run} />
+        <section ref={panel} className="visual panel" aria-label="Visualization">
+          <div className="visual-title">
+            <ChartNoAxesColumn size={20} strokeWidth={2.8} /><h2>Visualization</h2>
+            <button className="edit" onClick={() => open('Edit input')}><Pencil size={14} />Edit input</button>
+            <span className="divider" />
+            <button onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Restore view' : 'Expand visualization'}>{expanded ? <Minimize size={17}/> : <Maximize size={17}/>}</button>
           </div>
-
-          <aside className="book-panel p-4 sm:p-5" aria-label="Table of contents">
-            <div className="flex items-center justify-between border-b border-white/[0.07] px-2 pb-4">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">The handbook</p>
-                <h2 className="mt-1 text-sm font-semibold text-white">Table of contents</h2>
-              </div>
-              <ListTree size={18} className="text-amber-300" />
-            </div>
-            <nav className="mt-2 space-y-1">
-              {BOOK_CHAPTERS.map((chapter) => {
-                const Icon = chapter.icon;
-                return (
-                  <Link key={chapter.id} to={chapter.path} className="group flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-white/[0.045]">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ${chapter.accent.soft} ${chapter.accent.text} ${chapter.accent.border}`}>
-                      <Icon size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-slate-600">{chapter.number}</span>
-                      <span className="block truncate text-sm font-medium text-slate-300 group-hover:text-white">{chapter.title}</span>
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-700">{Math.max(1, chapter.topics.length)}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </aside>
-        </section>
-
-        <section className="mt-20 border-y border-white/[0.07] py-8 sm:py-10" aria-labelledby="reading-title">
-          <div className="mb-7">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">How to use the atlas</p>
-            <h2 id="reading-title" className="mt-2 text-2xl font-semibold text-white">A repeatable way to build intuition</h2>
+          <Diagram step={step} />
+          <div className="narration" aria-live={playing ? 'off' : 'polite'}>
+            <div><span>Step {index + 1} of {steps.length}</span><h3>{step.title}</h3></div>
+            <p>{step.description} {done && <strong>Output → {JSON.stringify(result)}</strong>}</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {READING_STEPS.map(({ icon: Icon, number, title, description }) => (
-              <article key={number} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-5">
-                <div className="flex items-center justify-between">
-                  <Icon size={18} className="text-amber-300" />
-                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-700">STEP {number}</span>
-                </div>
-                <h3 className="mt-5 text-sm font-semibold text-white">{title}</h3>
-                <p className="mt-2 text-xs leading-6 text-slate-500">{description}</p>
-              </article>
-            ))}
+          <div className="player">
+            <input type="range" aria-label="Step" min="0" max={last} value={index} disabled={!last} onChange={e => seek(Number(e.target.value))} style={{ backgroundSize: (last ? index / last : 1) * 100 + '% 100%' }} />
+            <div className="controls">
+              <button aria-label="Restart" title="Restart (R)" onClick={() => seek(0)}><RotateCcw size={18} /></button>
+              <button aria-label="Previous step" title="Previous step (←)" disabled={!index} onClick={() => seek(index - 1)}><SkipBack size={18} fill="currentColor" /></button>
+              <button className="primary" onClick={togglePlay} disabled={!last}>{playing && !done ? <><Pause size={16} fill="currentColor" />Pause</> : <><Play size={16} fill="currentColor" />{done ? 'Replay' : 'Play'}</>}</button>
+              <button aria-label="Next step" title="Next step (→)" disabled={done} onClick={() => seek(index + 1)}><SkipForward size={18} fill="currentColor" /></button>
+              <label className="speed"><select aria-label="Playback speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+                {[0.5, 1, 1.5, 2, 3].map(n => <option value={n} key={n}>{n}×</option>)}
+              </select><ChevronDown size={14}/></label>
+              <button className="keys" aria-label="Keyboard shortcuts" onClick={() => open('Keyboard shortcuts')}><Keyboard size={19} /></button>
+            </div>
           </div>
         </section>
-
-        <section className="mt-16" aria-labelledby="chapters-title">
-          <div className="mb-7 max-w-2xl">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">The curriculum</p>
-            <h2 id="chapters-title" className="font-display mt-2 text-3xl font-semibold text-white sm:text-4xl">Chapters built around mental models</h2>
-            <p className="mt-3 text-sm leading-7 text-slate-500">Follow the order or jump directly to the concept you need. Existing URLs remain intact.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {BOOK_CHAPTERS.map((chapter) => {
-              const Icon = chapter.icon;
-              return (
-                <Link key={chapter.id} to={chapter.path} className="book-topic-card group flex min-h-72 flex-col p-6">
-                  <div className="flex items-start justify-between">
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${chapter.accent.soft} ${chapter.accent.text} ${chapter.accent.border}`}>
-                      <Icon size={19} />
-                    </span>
-                    <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-600">{chapter.number}</span>
-                  </div>
-                  <h3 className="font-display mt-6 text-xl font-semibold text-white">{chapter.title}</h3>
-                  <p className="mt-3 flex-1 text-xs leading-6 text-slate-400">{chapter.description}</p>
-                  <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4">
-                    <span className="text-[10px] font-medium text-slate-600">{Math.max(1, chapter.topics.length)} {chapter.topics.length === 1 ? 'lesson' : 'lessons'}</span>
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${chapter.accent.text}`}>
-                      Open <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-white/[0.07] px-4 py-6 text-center text-[10px] text-slate-600">
-        Algorithm Atlas · Learn by reading, changing, and watching state.
-      </footer>
-    </div>
+      </div>
+      <dialog ref={dialog} aria-labelledby="modal-title" onClose={() => setModal('')} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        <div className="modal-content">
+          <div className="modal-header"><h2 id="modal-title">{modal}</h2><button aria-label="Close" onClick={close}><X size={19} /></button></div>
+          {modal === 'Problem list' && <ProblemList current={problem.id} saved={saved.ids} solved={solved.ids} close={close} />}
+          {modal === 'Edit input' && <EditInput input={input} problem={problem} run={run} close={close} />}
+          {modal === 'Keyboard shortcuts' && shortcuts.map(([key, label]) => <div className="shortcut" key={key}>{label}<kbd>{key}</kbd></div>)}
+        </div>
+      </dialog>
+    </main>
   );
 }

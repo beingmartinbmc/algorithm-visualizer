@@ -1,3 +1,4 @@
+import { assignPositions } from '@/lib/treeLayout';
 import type { BTreeNode, TreeStep, RBColor } from '../types/balancedTree';
 
 let idCounter = 0;
@@ -14,17 +15,9 @@ function cloneTree(node: BTreeNode | null, parent: BTreeNode | null = null): BTr
   return n;
 }
 
-function assignPositions(node: BTreeNode | null, depth: number, x: number, spread: number) {
-  if (!node) return;
-  node.x = x;
-  node.y = depth * 70;
-  assignPositions(node.left, depth + 1, x - spread, spread * 0.55);
-  assignPositions(node.right, depth + 1, x + spread, spread * 0.55);
-}
-
 function snapshot(root: BTreeNode | null): BTreeNode | null {
   const c = cloneTree(root);
-  if (c) assignPositions(c, 0, 0, 300);
+  if (c) assignPositions(c);
   return c;
 }
 
@@ -151,7 +144,7 @@ export function rbInsert(root: BTreeNode | null, value: number): { root: BTreeNo
   if (!rootRef.current) {
     node.color = 'black';
     rootRef.current = node;
-    assignPositions(node, 0, 0, 300);
+    assignPositions(node);
     pushSnapshot(steps, `Insert ${value} (red)`, [node.id], rootRef);
     pushSnapshot(steps, `${value} is root — color black`, [node.id], rootRef);
     return { root: node, steps };
@@ -167,7 +160,7 @@ export function rbInsert(root: BTreeNode | null, value: number): { root: BTreeNo
     if (value < current.value) current = current.left;
     else if (value > current.value) current = current.right;
     else {
-      assignPositions(rootRef.current, 0, 0, 300);
+      assignPositions(rootRef.current);
       pushSnapshot(steps, `${value} already exists`, [], rootRef);
       return { root: rootRef.current, steps };
     }
@@ -178,7 +171,7 @@ export function rbInsert(root: BTreeNode | null, value: number): { root: BTreeNo
   else parent!.right = node;
 
   const newRoot = fixInsert(rootRef, node, steps);
-  assignPositions(newRoot, 0, 0, 300);
+  assignPositions(newRoot);
   rootRef.current = newRoot;
 
   pushSnapshot(steps, `Inserted ${value} — RB properties restored`, [], rootRef);
@@ -230,7 +223,7 @@ export function rbDelete(root: BTreeNode | null, value: number): { root: BTreeNo
 
   if (rootRef.current) {
     rootRef.current.color = 'black';
-    assignPositions(rootRef.current, 0, 0, 300);
+    assignPositions(rootRef.current);
   }
 
   pushSnapshot(steps, `Deleted ${value} — done`, [], rootRef);

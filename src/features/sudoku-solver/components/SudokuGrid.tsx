@@ -12,15 +12,16 @@ interface SudokuGridProps {
 }
 
 function getCellSize(size: GridSize): string {
-  if (size === 4) return 'w-16 h-16 text-2xl';
-  if (size === 9) return 'w-12 h-12 text-lg';
-  return 'w-8 h-8 text-[11px]';
+  if (size === 4) return 'max-w-16 text-2xl';
+  if (size === 9) return 'max-w-12 text-lg';
+  return 'max-w-8 text-[11px]';
 }
 
 function formatValue(value: number | null, size: GridSize): string {
   if (value === null) return '';
   if (size <= 9) return String(value);
-  return value.toString(16).toUpperCase();
+  // Display 1–9 and A–G so every value fits in one cell and 0 still clears it.
+  return value.toString(17).toUpperCase();
 }
 
 function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellClick, onCellValueChange }: SudokuGridProps) {
@@ -48,9 +49,9 @@ function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellCl
         onCellValueChange(row, col, num);
       }
     } else {
-      const hex = parseInt(e.key, 16);
-      if (!isNaN(hex) && hex >= 1 && hex <= gridSize) {
-        onCellValueChange(row, col, hex);
+      const digit = e.key.length === 1 ? parseInt(e.key, 17) : NaN;
+      if (!isNaN(digit) && digit >= 1 && digit <= gridSize) {
+        onCellValueChange(row, col, digit);
       }
     }
   }, [isEditing, selectedCell, gridSize, onCellClick, onCellValueChange]);
@@ -85,9 +86,9 @@ function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellCl
         onCellValueChange(selectedCell.row, selectedCell.col, num);
       }
     } else {
-      const hex = parseInt(char, 16);
-      if (!isNaN(hex) && hex >= 1 && hex <= gridSize) {
-        onCellValueChange(selectedCell.row, selectedCell.col, hex);
+      const digit = parseInt(char, 17);
+      if (!isNaN(digit) && digit >= 1 && digit <= gridSize) {
+        onCellValueChange(selectedCell.row, selectedCell.col, digit);
       }
     }
   }, [isEditing, selectedCell, gridSize, onCellValueChange]);
@@ -100,13 +101,13 @@ function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellCl
   }, [isEditing, onCellClick]);
 
   return (
-    <div className="relative">
+    <div className="sudoku-board relative w-full shrink-0" style={{ maxWidth: gridSize * (gridSize === 4 ? 64 : gridSize === 9 ? 48 : 32) + 4 }}>
       {/* Hidden input for mobile keyboard */}
       {isEditing && (
         <input
           ref={hiddenInputRef}
           type="text"
-          inputMode="numeric"
+          inputMode={gridSize === 16 ? 'text' : 'numeric'}
           autoComplete="off"
           className="absolute opacity-0 w-0 h-0 pointer-events-none"
           onInput={handleMobileInput}
@@ -114,7 +115,7 @@ function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellCl
         />
       )}
       <div
-        className="inline-grid rounded-xl border-2 border-slate-500/60 bg-slate-950/80 backdrop-blur-sm shadow-2xl overflow-hidden"
+        className="grid rounded-xl border-2 border-slate-500/60 bg-slate-950/80 backdrop-blur-sm shadow-2xl overflow-hidden"
         style={{
           gridTemplateColumns: `repeat(${gridSize}, 1fr)`,
         }}
@@ -148,7 +149,7 @@ function SudokuGridComponent({ grid, gridSize, isEditing, selectedCell, onCellCl
                 key={`${r}-${c}`}
                 onClick={() => handleCellClick(r, c)}
                 className={`
-                  ${cellSize} flex items-center justify-center
+                  ${cellSize} aspect-square w-full min-w-0 flex items-center justify-center
                   border border-slate-800/40
                   ${isRightBoxBorder ? 'border-r-2 border-r-slate-500/60' : ''}
                   ${isBottomBoxBorder ? 'border-b-2 border-b-slate-500/60' : ''}

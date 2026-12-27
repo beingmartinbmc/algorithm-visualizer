@@ -11,8 +11,8 @@ export default function LinkedListAlgoPage({ problem }: { problem: LLProblem }) 
   const { info } = hook;
 
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-auto p-4 md:p-6 xl:flex-row">
-      <main className="order-last flex min-h-[520px] flex-1 flex-col gap-4 xl:order-first">
+    <div className="lesson-layout">
+      <main className="lesson-body">
         <section className="rounded-2xl border border-slate-700/50 bg-slate-900/60 p-5 backdrop-blur-sm">
           <Link
             to="/algorithms/linked-list"

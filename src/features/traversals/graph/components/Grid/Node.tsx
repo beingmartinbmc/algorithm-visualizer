@@ -5,9 +5,7 @@ interface NodeProps {
   row: number;
   col: number;
   type: NodeType;
-  onMouseDown: (row: number, col: number) => void;
-  onMouseEnter: (row: number, col: number) => void;
-  onMouseUp: () => void;
+  index: number;
 }
 
 const nodeStyles: Record<NodeType, string> = {
@@ -20,22 +18,15 @@ const nodeStyles: Record<NodeType, string> = {
   [NodeType.EXPLORING]: 'bg-cyan-400 animate-pulse',
 };
 
-function NodeComponent({ row, col, type, onMouseDown, onMouseEnter, onMouseUp }: NodeProps) {
+function NodeComponent({ row, col, type, index }: NodeProps) {
   return (
-    <div
-      className={`
-        w-[22px] h-[22px] border border-slate-800/30 transition-colors duration-100
-        cursor-pointer select-none ${nodeStyles[type]}
-      `}
-      onMouseDown={() => onMouseDown(row, col)}
-      onMouseEnter={() => onMouseEnter(row, col)}
-      onMouseUp={onMouseUp}
-      role="button"
+    <button
+      className={`aspect-square border border-slate-800/60 focus-visible:z-10 ${nodeStyles[type]}`}
+      value={index}
+      tabIndex={index === 0 ? 0 : -1}
       aria-label={`Node ${row},${col} - ${type}`}
     />
   );
 }
 
-export default memo(NodeComponent, (prev, next) => {
-  return prev.type === next.type && prev.row === next.row && prev.col === next.col;
-});
+export default memo(NodeComponent);

@@ -70,12 +70,12 @@ export default function MahjongGamePage() {
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Mode Tabs */}
       <div className="shrink-0 border-b border-emerald-900/40 bg-[linear-gradient(135deg,rgba(15,23,42,0.9),rgba(6,78,59,0.34))] backdrop-blur-sm px-4 md:px-6 pt-3 pb-0">
-        <div className="flex gap-1 overflow-x-auto">
+        <div className="grid grid-flow-col auto-cols-fr gap-1 sm:flex">
           {MODES.map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
-              className={`flex items-center gap-1.5 rounded-t-lg px-4 py-2.5 text-xs md:text-sm font-medium transition-all whitespace-nowrap ${
+              className={`flex flex-col items-center justify-center gap-1.5 rounded-t-lg px-1 py-2.5 text-[11px] sm:flex-row sm:px-4 md:text-sm font-medium transition-all ${
                 mode === m
                   ? 'bg-slate-800/80 text-indigo-300 border border-b-0 border-slate-700/50 -mb-px'
                   : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/30'

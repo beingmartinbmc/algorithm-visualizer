@@ -22,12 +22,14 @@ export default function LinkedListAlgoControls({ hook, problem }: Props) {
   };
 
   return (
-    <aside className="w-full space-y-4 xl:w-80 xl:shrink-0">
+    <aside className="lesson-controls">
       {/* Input */}
       <section className="rounded-2xl border border-slate-700/50 bg-slate-900/60 p-4 backdrop-blur-sm">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Input</h3>
         <label className="text-[11px] text-slate-500">{info.inputLabel}</label>
         <textarea
+          aria-label={info.inputLabel}
+          maxLength={256}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           rows={3}

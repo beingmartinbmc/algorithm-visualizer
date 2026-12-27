@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { AlgorithmType, GridMatrix, VisualizationSpeed } from '../types/graph';
 import { NodeType, SPEED_MAP } from '../types/graph';
 import { runAlgorithm } from '../algorithms';
@@ -39,6 +39,8 @@ export function useVisualization({
     timeoutsRef.current = [];
     setIsRunning(false);
   }, []);
+
+  useEffect(() => () => stopVisualization(), [stopVisualization]);
 
   const visualize = useCallback(() => {
     stopVisualization();

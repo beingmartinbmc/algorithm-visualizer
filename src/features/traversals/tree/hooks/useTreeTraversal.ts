@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { TreeNode, TraversalType, TraversalStep } from '../types/tree';
 import { generateRandomTree, getTreeNodes } from '../algorithms/generator';
 import { runTraversal } from '../algorithms/traversals';
@@ -19,6 +19,10 @@ export function useTreeTraversal() {
   const [processOrder, setProcessOrder] = useState<number[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const { playVisitTone, playProcessTone, playCompleteSweep, setEnabled } = useTreeSound();
+
+  useEffect(() => () => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+  }, []);
 
   const toggleSound = useCallback((value: boolean) => {
     setSoundEnabled(value);

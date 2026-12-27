@@ -17,8 +17,8 @@ export default function TreeCanvas({ root, visitedIds, processedIds, currentId, 
   const minX = Math.min(...nodes.map((n) => n.x), 0) - 40;
   const maxX = Math.max(...nodes.map((n) => n.x), 0) + 40;
   const maxY = Math.max(...nodes.map((n) => n.y), 0) + 40;
-  const width = maxX - minX + 80;
-  const height = maxY + 80;
+  const width = maxX - minX;
+  const height = maxY + 40;
 
   if (!root) {
     return (
@@ -31,9 +31,9 @@ export default function TreeCanvas({ root, visitedIds, processedIds, currentId, 
   return (
     <div className="flex-1 w-full min-w-0 rounded-xl border border-slate-700/50 bg-slate-950/80 p-4 shadow-2xl backdrop-blur-sm overflow-auto">
       <svg
-        viewBox={`${minX - 40} -20 ${width} ${height}`}
+        viewBox={`${minX} -40 ${width} ${height}`}
         className="w-full h-full"
-        style={{ minWidth: width, minHeight: height }}
+        style={{ minWidth: Math.min(width, nodes.length * 21), minHeight: height * 0.5 }}
         preserveAspectRatio="xMidYMid meet"
       >
         {edges.map((edge, i) => (
@@ -96,7 +96,7 @@ export default function TreeCanvas({ root, visitedIds, processedIds, currentId, 
                 textAnchor="middle"
                 dominantBaseline="central"
                 fill={textColor}
-                fontSize={12}
+                fontSize={17}
                 fontWeight={600}
                 fontFamily="ui-monospace, monospace"
               >

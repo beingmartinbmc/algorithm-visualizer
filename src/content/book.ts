@@ -3,12 +3,8 @@ import {
   AlignJustify,
   Binary,
   Boxes,
-  Braces,
-  Database,
   Dna,
   Flag,
-  Gamepad2,
-  GitBranch,
   GitFork,
   Grid3X3,
   Layers,
@@ -37,19 +33,13 @@ export interface BookTopic {
 }
 
 export interface BookChapter {
-  id: 'foundations' | 'algorithms' | 'practice' | 'git' | 'code-lab';
-  number: string;
+  id: 'foundations' | 'algorithms' | 'practice';
   title: string;
-  shortTitle: string;
   path: string;
   description: string;
-  outcome: string;
-  icon: LucideIcon;
   accent: {
     text: string;
     soft: string;
-    border: string;
-    gradient: string;
   };
   topics: BookTopic[];
 }
@@ -57,18 +47,12 @@ export interface BookChapter {
 export const BOOK_CHAPTERS: BookChapter[] = [
   {
     id: 'foundations',
-    number: '01',
-    title: 'Data Foundations',
-    shortTitle: 'Foundations',
+    title: 'Data Structures',
     path: '/data-structures',
     description: 'Start with the shapes that hold data, then watch their operations change memory and links step by step.',
-    outcome: 'Choose the right structure by access pattern and complexity.',
-    icon: Database,
     accent: {
       text: 'text-rose-300',
       soft: 'bg-rose-400/10',
-      border: 'border-rose-400/25',
-      gradient: 'from-rose-400 to-orange-300',
     },
     topics: [
       {
@@ -139,18 +123,12 @@ export const BOOK_CHAPTERS: BookChapter[] = [
   },
   {
     id: 'algorithms',
-    number: '02',
-    title: 'Core Algorithms',
-    shortTitle: 'Algorithms',
+    title: 'Algorithms',
     path: '/algorithms',
-    description: 'Move from comparison and search to traversal, recursion, partitioning, and composed data structures.',
-    outcome: 'Read an algorithm as a sequence of decisions, state changes, and trade-offs.',
-    icon: Waypoints,
+    description: 'Explore interactive demos or find an interview problem by name, number, or technique.',
     accent: {
       text: 'text-indigo-300',
       soft: 'bg-indigo-400/10',
-      border: 'border-indigo-400/25',
-      gradient: 'from-indigo-300 to-violet-300',
     },
     topics: [
       {
@@ -194,6 +172,14 @@ export const BOOK_CHAPTERS: BookChapter[] = [
         icon: Network,
       },
       {
+        path: '/traversals/trie',
+        title: 'Trie Traversal',
+        subtitle: 'String search and autocomplete',
+        description: 'Build a prefix tree and follow a search through the matching letters.',
+        tags: ['Prefix', 'Word Search'],
+        icon: Type,
+      },
+      {
         path: '/algorithms/linked-list',
         title: 'Linked List Problems',
         subtitle: 'Pointers, cycles, caches, and sorting',
@@ -229,7 +215,7 @@ export const BOOK_CHAPTERS: BookChapter[] = [
         path: '/algorithms/rat-maze',
         title: 'Rat in a Maze',
         subtitle: 'Search with backtracking',
-        description: 'Compare recursive DFS and BFS across free and blocked cells.',
+        description: 'Compare DFS and BFS across free and blocked cells.',
         tags: ['DFS', 'BFS', 'Backtracking'],
         icon: Waypoints,
       },
@@ -254,25 +240,19 @@ export const BOOK_CHAPTERS: BookChapter[] = [
         title: 'Top K Frequent',
         subtitle: 'Frequency ranking',
         description: 'Count values, rank their frequencies, and extract the most common.',
-        tags: ['Hash Map', 'Heap', 'Bucket'],
+        tags: ['Hash Map', 'Sorting'],
         icon: ListFilter,
       },
     ],
   },
   {
     id: 'practice',
-    number: '03',
-    title: 'Practice & Play',
-    shortTitle: 'Practice',
+    title: 'Games',
     path: '/games',
     description: 'Turn abstract ideas into intuition with puzzles, simulations, races, and guided challenges.',
-    outcome: 'Recognize algorithmic patterns under pressure and compare real behavior.',
-    icon: Gamepad2,
     accent: {
       text: 'text-cyan-300',
       soft: 'bg-cyan-400/10',
-      border: 'border-cyan-400/25',
-      gradient: 'from-cyan-300 to-emerald-300',
     },
     topics: [
       {
@@ -340,40 +320,6 @@ export const BOOK_CHAPTERS: BookChapter[] = [
         icon: Puzzle,
       },
     ],
-  },
-  {
-    id: 'git',
-    number: '04',
-    title: 'Git Field Guide',
-    shortTitle: 'Git',
-    path: '/git',
-    description: 'Treat version control as a graph you can inspect instead of a list of commands to memorize.',
-    outcome: 'Predict how commits, branches, merges, rebases, and remotes change repository state.',
-    icon: GitBranch,
-    accent: {
-      text: 'text-amber-300',
-      soft: 'bg-amber-400/10',
-      border: 'border-amber-400/25',
-      gradient: 'from-amber-300 to-orange-300',
-    },
-    topics: [],
-  },
-  {
-    id: 'code-lab',
-    number: 'LAB',
-    title: 'Visualize Your Code',
-    shortTitle: 'Code Lab',
-    path: '/visualize-code',
-    description: 'Paste a small JavaScript algorithm and inspect its execution as a bounded sequence of lines and variable snapshots.',
-    outcome: 'Connect each line of code to the state change it produces.',
-    icon: Braces,
-    accent: {
-      text: 'text-emerald-300',
-      soft: 'bg-emerald-400/10',
-      border: 'border-emerald-400/25',
-      gradient: 'from-emerald-300 to-teal-300',
-    },
-    topics: [],
   },
 ];
 

@@ -9,7 +9,7 @@ const legendItems = [
 
 export default function Legend() {
   return (
-    <div className="flex items-center justify-center gap-6 py-3">
+    <div className="flex flex-wrap items-center justify-center gap-3 py-2 sm:gap-5">
       {legendItems.map(({ label, color }) => (
         <div key={label} className="flex items-center gap-2">
           <div className={`h-4 w-4 rounded-sm ${color}`} />

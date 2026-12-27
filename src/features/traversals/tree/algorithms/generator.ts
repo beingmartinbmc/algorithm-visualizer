@@ -1,3 +1,4 @@
+import { assignPositions } from '@/lib/treeLayout';
 import type { TreeNode } from '../types/tree';
 
 let idCounter = 0;
@@ -35,16 +36,8 @@ export function generateRandomTree(nodeCount: number): TreeNode | null {
     }
   }
 
-  if (root) assignPositions(root, 0, 0, 300);
+  if (root) assignPositions(root);
   return root;
-}
-
-function assignPositions(node: TreeNode | null, depth: number, x: number, spread: number) {
-  if (!node) return;
-  node.x = x;
-  node.y = depth * 70;
-  assignPositions(node.left, depth + 1, x - spread, spread * 0.55);
-  assignPositions(node.right, depth + 1, x + spread, spread * 0.55);
 }
 
 export function getTreeNodes(root: TreeNode | null): TreeNode[] {

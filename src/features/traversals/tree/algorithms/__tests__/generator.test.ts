@@ -63,6 +63,17 @@ describe('tree generator', () => {
       expect(ids[0]).toBe(0);
     });
 
+    it('keeps nodes on a shared level from overlapping', () => {
+      const nodes = getTreeNodes(generateRandomTree(50));
+      for (const node of nodes) {
+        for (const other of nodes) {
+          if (node.id < other.id && node.y === other.y) {
+            expect(Math.abs(node.x - other.x)).toBeGreaterThan(44);
+          }
+        }
+      }
+    });
+
     it('lays out the root at the origin and children below it', () => {
       const root = generateRandomTree(12)!;
       expect(root.x).toBe(0);

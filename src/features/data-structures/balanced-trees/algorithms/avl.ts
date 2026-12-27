@@ -1,3 +1,4 @@
+import { assignPositions } from '@/lib/treeLayout';
 import type { BTreeNode, TreeStep } from '../types/balancedTree';
 
 let idCounter = 0;
@@ -60,14 +61,6 @@ function rotateLeft(x: BTreeNode, steps: TreeStep[], rootRef: RootRef): BTreeNod
   return y;
 }
 
-function assignPositions(node: BTreeNode | null, depth: number, x: number, spread: number) {
-  if (!node) return;
-  node.x = x;
-  node.y = depth * 70;
-  assignPositions(node.left, depth + 1, x - spread, spread * 0.55);
-  assignPositions(node.right, depth + 1, x + spread, spread * 0.55);
-}
-
 function cloneTree(node: BTreeNode | null): BTreeNode | null {
   if (!node) return null;
   const n: BTreeNode = { ...node, parent: null, left: null, right: null };
@@ -78,7 +71,7 @@ function cloneTree(node: BTreeNode | null): BTreeNode | null {
 
 function snapshot(root: BTreeNode | null): BTreeNode | null {
   const c = cloneTree(root);
-  if (c) assignPositions(c, 0, 0, 300);
+  if (c) assignPositions(c);
   return c;
 }
 
@@ -145,7 +138,7 @@ export function avlInsert(root: BTreeNode | null, value: number): { root: BTreeN
 
   const newRoot = insert(rootRef.current)!;
   rootRef.current = newRoot;
-  assignPositions(newRoot, 0, 0, 300);
+  assignPositions(newRoot);
 
   pushSnapshot(steps, `Inserted ${value} — balanced`, [], rootRef);
 
@@ -186,7 +179,7 @@ export function avlDelete(root: BTreeNode | null, value: number): { root: BTreeN
 
   const newRoot = remove(rootRef.current);
   rootRef.current = newRoot;
-  if (newRoot) assignPositions(newRoot, 0, 0, 300);
+  if (newRoot) assignPositions(newRoot);
 
   pushSnapshot(steps, `Deleted ${value} — balanced`, [], rootRef);
 

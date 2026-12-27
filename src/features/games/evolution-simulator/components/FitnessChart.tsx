@@ -28,7 +28,7 @@ export default function FitnessChart({ best, avg, targetLength }: FitnessChartPr
         <p className="mt-0.5 text-[10px] text-slate-500">Lab readout for best and average population health</p>
       </div>
       <div className="w-full overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[560px] h-56 rounded-xl bg-slate-950/80 ring-1 ring-slate-700/50">
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto max-h-56 rounded-xl bg-slate-950/80 ring-1 ring-slate-700/50">
           <defs>
             <linearGradient id="fitnessGlow" x1="0" x2="1" y1="0" y2="0">
               <stop offset="0%" stopColor="rgb(244 63 94)" />
